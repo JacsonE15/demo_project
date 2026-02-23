@@ -8,9 +8,22 @@
             font-size: 13px;       
             margin: 24px; 
 }
-        .layout { display: flex; gap: 24px; align-items: flex-start; }
-        .left { width: 360px; }
-        .right { flex: 1; min-width: 700px; }
+
+        .layout {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+        }
+
+        .left {
+            flex: 0 0 240px;   
+        }
+
+        .right {
+            flex: 1;
+            min-width: 0;      
+        }
+
 
         h2 { margin-top: 0; }
         .fees-title {
@@ -20,7 +33,23 @@
         }
 
         table { border-collapse: collapse; width: 100%; }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            table-layout: fixed;  
+        }
         td { border: 2px solid #333; padding: 6px 8px; vertical-align: top; }
+        td:first-child {
+            width: 65%;
+            max-width: 65%;
+            white-space: normal;
+            word-break: break-word;
+        }
+        td:last-child {
+            width: 35%;
+            text-align: right;
+            white-space: nowrap;
+        }
         .section { background: #bfbfbf; font-weight: bold; }
         .rightAlign { text-align: right; font-weight: bold; }
         .red { color: red; font-weight: bold; }
@@ -140,7 +169,7 @@
                     Monthly Payments over 6 months (Payable on month of commencement, <i>Admin Fee Chargeable</i>)
                 </td>
                 <td class="rightAlign">
-                    Approximately ${{ result["six_installment"] }} per month over 9 months
+                    Approximately ${{ result["six_installment"] }} per month over 6 months
                 </td>  
             </tr>
 
@@ -163,7 +192,7 @@
                     available at $20 printing charge).
                     <span class="red">(Non-refundable after course commenced)</span>
                 </td>
-                <td class="rightAlign">—</td>
+                <td class="rightAlign">{{ result["textbook_display"] }}</td>
             </tr>
 
             <tr>
@@ -171,16 +200,35 @@
                     Graduation Processing Fees to issue e-Diploma and e-Transcripts (payable upon graduation).
                     There will be no graduation ceremony.
                 </td>
-                <td class="rightAlign"><b>Waived</b></td>
+                <td class="rightAlign">
+                    {% if result["graduation_fee"] != "Waived" %}
+                        <b>${{ '%.2f'|format(result["graduation_fee"]) }}</b>
+                    {% else %}
+                        <b>Waived</b>
+                    {% endif %}
+                </td>
             </tr>
+            {% if not result["show_misc_total"] %}
+            <tr>
+                <td>
+                    One Time Only Admin Fee (payable at the end of the program)
+                </td>
+                <td class="rightAlign">
+                    $300 (Applicable for monthly payment only)<br>
+                    $200 (Applicable for Bi-Monthly payment mode)<br>
+                    <b>Waived Admin Fee for Half-yearly payment mode</b>
+                </td>
+            </tr>
+            {% endif %}
 
+            {% if result["show_misc_total"] %}
             <tr>
                 <td class="rightAlign"><b>Total:</b></td>
                 <td class="rightAlign highlight">
-                    ${{ '%.2f'|format(result["total"]) }}
+                    ${{ '%.2f'|format(result["misc_total"]) }}
                 </td>
             </tr>
-
+            {% endif %}
         </table>
         {% else %}
             <div class="muted">No result yet. Generate to see the fee table.</div>
