@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fee Proposal Demo</title>
+    <style>
+        body { 
+            font-family: Arial, Helvetica, sans-serif; 
+            font-size: 13px;       
+            margin: 24px; 
+}
+        .layout { display: flex; gap: 24px; align-items: flex-start; }
+        .left { width: 360px; }
+        .right { flex: 1; min-width: 700px; }
+
+        h2 { margin-top: 0; }
+        .fees-title {
+            color: #0b3d91;
+            font-style: italic;
+            margin-top: 0;
+        }
+
+        table { border-collapse: collapse; width: 100%; }
+        td { border: 2px solid #333; padding: 6px 8px; vertical-align: top; }
+        .section { background: #bfbfbf; font-weight: bold; }
+        .rightAlign { text-align: right; font-weight: bold; }
+        .red { color: red; font-weight: bold; }
+        .highlight { background: yellow; font-weight: bold; }
+        .muted { color: #666; }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- LEFT: Input Form -->
+    <div class="left">
+        <h2>Generate Fee Proposal</h2>
+
+        <form action="/generate" method="post">
+            <label>Course:</label><br>
+            <select name="course_id" style="width: 100%;">
+                {% for c in courses %}
+                    <option value="{{ c.course_id }}">
+                        {{ c.course_id }} - {{ c.course_name }}
+                    </option>
+                {% endfor %}
+            </select>
+            <br><br>
+
+            <label>Age:</label><br>
+            <input type="number" name="age" required style="width: 100%;">
+            <br><br>
+
+            <label>Citizenship:</label><br>
+            <select name="citizenship" style="width: 100%;">
+                <option value="SG">Singaporean</option>
+                <option value="PR">PR</option>
+                <option value="OTHERS">Others</option>
+            </select>
+            <br><br>
+
+            <button type="submit">Generate</button>
+        </form>
+
+        <hr>
+
+        <h3>Proposal Result (raw)</h3>
+        {% if result %}
+            <div class="muted">
+                <div><b>Course:</b> {{ result["course_name"] }}</div>
+                <div><b>Age:</b> {{ result["age"] }}</div>
+                <div><b>Citizenship:</b> {{ result["citizenship"] }}</div>
+                <div><b>Full Fee:</b> {{ result["full_fee"] }}</div>
+                <div><b>Grant Amount:</b> {{ result["grant_amount"] }}</div>
+                <div><b>Funding Applied:</b> {{ result["funding_applied"] }}</div>
+                <div><b>Net Payable:</b> {{ result["net_payable"] }}</div>
+            </div>
+        {% else %}
+            <div class="muted">Fill the form and click Generate.</div>
+        {% endif %}
+    </div>
+
+    <!-- RIGHT: Fees Breakdown Table -->
+    <div class="right">
+        <h2 class="fees-title">Fees Breakdown</h2>
+        {% if result %}
+        <button type="button" onclick="copyFeeTable()">Copy Table</button>
+        <span id="copyStatus" style="margin-left:10px;color:green;"></span>
+        <table id="feeTable">
+
+            <tr class="section">
+                <td colspan="2">Diploma</td>
+            </tr>
+
+            <tr>
+                <td><b>Course Fee</b></td>
+                <td class="rightAlign">${{ '%.2f'|format(result["full_fee"]) }}</td>
+            </tr>
+
+            <tr>
+                <td>Grant</td>
+                <td class="rightAlign red">-${{ '%.2f'|format(result["grant_amount"]) }}</td>
+            </tr>
+
+            <tr>
+                <td>
+                    Subsidies: Singaporeans or PR (above 21 years old) if meet 75% attendance and pass the course.
+                </td>
+
+                <td class="rightAlign red">
+                    {% if result["subsidy_amount"] > 0 %}
+                        Up to - ${{ '%.2f'|format(result["subsidy_amount"]) }}
+                    {% else %}
+                        Not Eligible
+                    {% endif %}
+                </td>
+            </tr>
+
+            <tr>
+                <td><b>Payable Course Fee (payable by PayNow or ibanking)</b></td>
+                <td class="rightAlign highlight">${{ '%.2f'|format(result["net_payable"]) }}</td>
+            </tr>
+
+            <tr class="section">
+                <td colspan="2">Instalment Scheme</td>
+            </tr>
+
+            <tr>
+                <td>
+                    2 Payments over 6 months (Payable on month of commencement, Admin Fee Waived)
+                </td>
+                <td class="rightAlign">
+                    Approximately ${{ result["two_installment"] }}/3 months
+                </td>
+            </tr>
+
+            <tr>
+                <td>
+                    Monthly Payments over 6 months (Payable on month of commencement, <i>Admin Fee Chargeable</i>)
+                </td>
+                <td class="rightAlign">
+                    Approximately ${{ result["six_installment"] }} per month over 9 months
+                </td>  
+            </tr>
+
+            <tr class="section">
+                <td colspan="2">Miscellaneous Fee</td>
+            </tr>
+
+            <tr>
+                <td>
+                    Course Registration Fee <span class="red">(Payable at registration, Non-refundable)</span>
+                </td>
+                <td class="rightAlign">${{ '%.2f'|format(result["registration_fee"]) }}</td>
+            </tr>
+
+            <tr>
+                <td>
+                    Textbooks/Notes (Pls take note that our eBook and course
+                    materials are only online access; Read access only; no-download,
+                    non-editable. For WSQ modules, a printed learners guide is
+                    available at $20 printing charge).
+                    <span class="red">(Non-refundable after course commenced)</span>
+                </td>
+                <td class="rightAlign">—</td>
+            </tr>
+
+            <tr>
+                <td>
+                    Graduation Processing Fees to issue e-Diploma and e-Transcripts (payable upon graduation).
+                    There will be no graduation ceremony.
+                </td>
+                <td class="rightAlign"><b>Waived</b></td>
+            </tr>
+
+            <tr>
+                <td class="rightAlign"><b>Total:</b></td>
+                <td class="rightAlign highlight">
+                    ${{ '%.2f'|format(result["total"]) }}
+                </td>
+            </tr>
+
+        </table>
+        {% else %}
+            <div class="muted">No result yet. Generate to see the fee table.</div>
+        {% endif %}
+    </div>
+
+</div>
+
+
+<script>
+function copyFeeTable() {
+  const table = document.getElementById("feeTable");
+  const status = document.getElementById("copyStatus");
+
+  if (!table) {
+    status.textContent = "Nothing to copy.";
+    return;
+  }
+
+  try {
+    const range = document.createRange();
+    range.selectNode(table);
+
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    const successful = document.execCommand("copy");
+    selection.removeAllRanges();
+
+    if (successful) {
+      status.textContent = "Copied!";
+    } else {
+      status.textContent = "Press Ctrl+C";
+    }
+
+  } catch (err) {
+    status.textContent = "Copy failed.";
+  }
+
+  setTimeout(() => status.textContent = "", 1500);
+}
+</script>
+
+</body>
+</html>
